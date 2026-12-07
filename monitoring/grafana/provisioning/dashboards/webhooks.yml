@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: Webhook operations
+    type: file
+    allowUiUpdates: false
+    updateIntervalSeconds: 15
+    options:
+      path: ${WEBHOOK_DASHBOARD_PATH}

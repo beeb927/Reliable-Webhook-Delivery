@@ -1,0 +1,31 @@
+{
+  "workers": 1,
+  "healthy_events_per_trial": 20,
+  "failing_events_per_trial": 1,
+  "trials_per_version": 3,
+  "retry_delays_seconds": [
+    1,
+    2
+  ],
+  "samples_seconds": {
+    "blocking": [
+      3.029,
+      2.952,
+      3.039
+    ],
+    "scheduled": [
+      0.37,
+      0.52,
+      0.419
+    ]
+  },
+  "median_seconds": {
+    "blocking": 3.029,
+    "scheduled": 0.419
+  },
+  "time_reduction_pct": 86.2,
+  "trials_where_healthy_batch_finished_before_final_failed_attempt": {
+    "blocking": 0,
+    "scheduled": 3
+  }
+}

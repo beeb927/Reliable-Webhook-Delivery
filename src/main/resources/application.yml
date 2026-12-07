@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: ${WEBHOOK_DB_URL:jdbc:h2:file:./data/webhooks;WRITE_DELAY=0}
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    username: ${RABBIT_USER:webhook}
+    password: ${RABBIT_PASSWORD:webhook-demo}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        default-requeue-rejected: false
+        prefetch: 1
+        concurrency: ${WEBHOOK_WORKERS:1}
+webhook:
+  target-url: ${WEBHOOK_TARGET_URL:http://localhost:8090/webhooks}
+  secret: ${WEBHOOK_SECRET}
+  initial-retry-delay: ${WEBHOOK_INITIAL_RETRY_DELAY:500ms}
+server:
+  address: ${WEBHOOK_BIND_ADDRESS:127.0.0.1}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus

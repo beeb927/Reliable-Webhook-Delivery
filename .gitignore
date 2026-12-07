@@ -1,0 +1,7 @@
+target/
+.idea/
+*.iml
+.env
+__pycache__/
+
+data/

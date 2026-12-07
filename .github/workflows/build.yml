@@ -1,0 +1,66 @@
+name: Java build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      rabbitmq:
+        image: rabbitmq:4.1-management
+        env:
+          RABBITMQ_DEFAULT_USER: webhook
+          RABBITMQ_DEFAULT_PASS: webhook-demo
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn --batch-mode verify
+      - name: Verify receiver and broker recovery with four workers
+        env:
+          WEBHOOK_WORKERS: "4"
+          BROKER_ID: ${{ job.services.rabbitmq.id }}
+        run: |
+          python3 demo/live_recovery.py --broker-stop docker stop "$BROKER_ID" --broker-start docker start "$BROKER_ID"
+
+  compose-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GRAFANA_ADMIN_PASSWORD: webhook-demo-grafana
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the monitored stack
+        run: |
+          docker compose --profile monitoring config --quiet
+          docker compose --profile monitoring up --build -d --wait
+      - name: Verify the outage and recovery in Grafana
+        run: |
+          curl --fail --silent --retry 24 --retry-delay 2 --retry-all-errors \
+            --user "admin:$GRAFANA_ADMIN_PASSWORD" \
+            http://127.0.0.1:3000/api/dashboards/uid/webhook-delivery > /dev/null
+          python3 demo/monitoring_check.py \
+            --broker-stop docker compose stop rabbitmq \
+            --broker-start docker compose start rabbitmq
+      - name: Print stack logs on failure
+        if: failure()
+        run: docker compose --profile monitoring logs
+      - name: Stop the demo stack
+        if: always()
+        run: docker compose --profile monitoring down

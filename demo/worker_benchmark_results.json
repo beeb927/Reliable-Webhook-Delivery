@@ -1,0 +1,23 @@
+{
+  "events_per_trial": 80,
+  "receiver_delay_ms": 100,
+  "trials_per_configuration": 3,
+  "samples_seconds": {
+    "1": [
+      8.93,
+      8.865,
+      8.907
+    ],
+    "4": [
+      2.659,
+      2.747,
+      2.517
+    ]
+  },
+  "median_seconds": {
+    "1": 8.907,
+    "4": 2.659
+  },
+  "speedup": 3.35,
+  "time_reduction_pct": 70.1
+}
