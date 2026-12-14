@@ -4,6 +4,12 @@ Java 21, Spring Boot, RabbitMQ, H2, Docker Compose, Prometheus, and Grafana. The
 dispatches them asynchronously, and sends signed HTTP requests to a configured receiver.
 It keeps delivery history through application restarts and lets an operator replay failed events.
 
+[![Java build and recovery checks](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/workflows/build.yml?query=branch%3Amain)
+
+The live recovery check accepted **100 events** while RabbitMQ was offline, retained all 100 across a forced application restart, and verified one signed delivery per event after the broker returned.
+
+[Run the recovery test](#reproduce-the-recovery-test) · [Watch recovery in Grafana](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
+
 ## Five-minute outage demo
 
 Clone the repo and start the monitoring profile. Docker Desktop and Python 3 are required for the full demo.
@@ -11,7 +17,7 @@ Clone the repo and start the monitoring profile. Docker Desktop and Python 3 are
 ```powershell
 git clone https://github.com/beeb927/reliable-webhook-delivery.git
 cd reliable-webhook-delivery
-docker compose --profile monitoring up --build -d
+docker compose --profile monitoring up --build -d --wait
 ```
 
 Open [Webhook Delivery Operations](http://localhost:3000/d/webhook-delivery) in Grafana.
@@ -28,6 +34,8 @@ Grafana password when the environment variable is unset.
 ```powershell
 python demo/monitoring_check.py --broker-stop docker compose stop rabbitmq --broker-start docker compose start rabbitmq
 ```
+
+Run `docker compose --profile monitoring down` when finished.
 
 The local test used RabbitMQ 4.0.5, Prometheus 3.8.1 and Grafana 12.3.3. All six
 panels rendered in Chromium. Grafana reported 100 queued events and 100 pending
@@ -184,30 +192,28 @@ In the live broker-outage test, the scrape reported 100 queued and pending event
 after restart, then zero pending events once all 100 were delivered. The same test
 cross-checks the recorded failed attempt count before and after replay.
 
-## Reproduce the results
+## Reproduce the recovery test
 
-Run `mvn verify` with JDK 21. The integration test starts the real HTTP API, uses
-file-backed H2 and a real HTTP receiver, and substitutes a controllable broker so it can
-verify both negative and positive confirmations. It also checks duplicate and stale
-queue messages and confirms that HTTP 400 responses fail after one attempt.
+The [GitHub Actions workflow](.github/workflows/build.yml) runs Maven tests and the live receiver and broker recovery check with four workers. A separate Compose job verifies the RabbitMQ backlog and recovery in Grafana. See the [passing workflow run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/47936450972).
 
-For the separate live-broker check, use a dedicated local RabbitMQ instance with the management
-plugin and demo credentials on ports 5672 and 15672. Build the JAR with `mvn verify` and run
-`python demo/live_recovery.py`. The script starts and restarts the packaged application,
-checks the RabbitMQ dead-letter count, and verifies the signature at the receiver.
-Run against an isolated demo broker because the script uses the project's queues.
-GitHub Actions is configured to run the integration test and both live outage scenarios.
-
-To also exercise broker recovery, pass start and stop commands for the same dedicated
-broker. For example, if your test container is named `webhook-test-broker`, run:
+To reproduce the live check, run the following from the repository root in PowerShell with **JDK 21, Maven, Python 3, and Docker Desktop**. Stop the Compose demo first so the test can bind RabbitMQ's local management port. The dedicated test broker uses ports 5672 and 15672.
 
 ```powershell
-python demo/live_recovery.py --broker-stop docker stop webhook-test-broker --broker-start docker start webhook-test-broker
+mvn --batch-mode verify
+docker run -d --name webhook-test-broker -p 127.0.0.1:5672:5672 -p 127.0.0.1:15672:15672 -e RABBITMQ_DEFAULT_USER=webhook -e RABBITMQ_DEFAULT_PASS=webhook-demo rabbitmq:4.1-management
 ```
 
-The script submits 100 distinct events with RabbitMQ offline, force-stops the app,
-verifies their persisted queued state after restart, and checks all 100 IDs and
-signatures at the receiver once RabbitMQ returns.
+Run `docker exec webhook-test-broker rabbitmq-diagnostics -q check_port_connectivity` and wait for it to succeed. Then run the same four-worker recovery check as CI.
+
+```powershell
+$env:WEBHOOK_WORKERS = '4'
+python demo/live_recovery.py --broker-stop docker stop webhook-test-broker --broker-start docker start webhook-test-broker
+Remove-Item Env:WEBHOOK_WORKERS
+docker stop webhook-test-broker
+docker rm webhook-test-broker
+```
+
+The script starts and restarts the packaged application, checks the dead-letter count and replay after a receiver outage, and verifies all 100 IDs, signatures and delivery histories after the broker outage. Maven's integration tests separately run the HTTP API with file-backed H2, an HTTP receiver and a controllable broker to exercise publisher confirmations, duplicate and stale messages, and permanent HTTP failures.
 
 ### Observed results
 
