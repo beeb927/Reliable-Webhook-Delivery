@@ -6,9 +6,17 @@ It keeps delivery history through application restarts and lets an operator repl
 
 [![Java build and recovery checks](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/workflows/build.yml?query=branch%3Amain)
 
-The live recovery check accepted **100 events** while RabbitMQ was offline, retained all 100 across a forced application restart, and verified one signed delivery per event after the broker returned.
+## Broker outage and recovery
 
-[Run the recovery test](#reproduce-the-recovery-test) · [Watch recovery in Grafana](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
+![Recovery walkthrough based on GitHub Actions logs. The API accepts 100 events while RabbitMQ is offline, all 100 stay queued across a forced app restart, and all 100 reach the receiver after RabbitMQ returns.](docs/webhook-recovery-demo.gif)
+
+During the live recovery check, the API accepted **100 events** while RabbitMQ
+was offline. All 100 stayed queued after the test force-stopped and restarted
+the app with the broker still offline. After the broker returned, the outbox
+drained and the test verified one signed request per event ID. The separate
+monitoring job confirmed the backlog went from **100 to zero** in Grafana.
+
+[View the passing CI run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/49235350157) · [Reproduce the recovery test](#reproduce-the-recovery-test) · [Run the Grafana demo](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
 
 ## Five-minute outage demo
 
