@@ -18,6 +18,19 @@ monitoring job confirmed the backlog went from **100 to zero** in Grafana.
 
 [View the passing CI run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/49235350157) · [Reproduce the recovery test](#reproduce-the-recovery-test) · [Run the Grafana demo](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
 
+## Grafana dashboard
+
+![Grafana Webhook Delivery Operations dashboard after RabbitMQ recovery, showing zero queued deliveries and the delivery count rising to 100.](docs/grafana-recovery.png)
+
+These captures show the running dashboard during a [passing GitHub Actions run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/49242073563). While RabbitMQ was offline, the dashboard showed **100 queued deliveries** and **100 awaiting publication**. After recovery, both returned to **zero** and the delivery count rose to **100**.
+
+<details>
+<summary>View the dashboard during the outage</summary>
+
+![Grafana dashboard during the RabbitMQ outage, showing 100 queued deliveries and 100 awaiting publication.](docs/grafana-outage.png)
+
+</details>
+
 ## Five-minute outage demo
 
 Clone the repo and start the monitoring profile. Docker Desktop and Python 3 are required for the full demo.
