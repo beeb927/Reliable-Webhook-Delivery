@@ -16,7 +16,7 @@ the app with the broker still offline. After the broker returned, the outbox
 drained and the test verified one signed request per event ID. The separate
 monitoring job confirmed the backlog went from **100 to zero** in Grafana.
 
-[View the passing CI run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/49235350157) · [Reproduce the recovery test](#reproduce-the-recovery-test) · [Run the Grafana demo](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
+[View the passing CI run](https://github.com/beeb927/Reliable-Webhook-Delivery/actions/runs/49235350157) · [Reproduce the recovery test](#reproduce-the-recovery-test) · [View Grafana screenshots](#grafana-dashboard) · [Run Grafana locally](#five-minute-outage-demo) · [View the CI workflow](.github/workflows/build.yml)
 
 ## Grafana dashboard
 
@@ -33,7 +33,7 @@ These captures show the running dashboard during a [passing GitHub Actions run](
 
 ## Five-minute outage demo
 
-Clone the repo and start the monitoring profile. Docker Desktop and Python 3 are required for the full demo.
+For a quick preview, see the [Grafana screenshots](#grafana-dashboard). For the interactive dashboard, start Docker Desktop and run the commands below in PowerShell. If you already have the repo, open its folder and run just the Compose command. Python 3 is needed for the outage check.
 
 ```powershell
 git clone https://github.com/beeb927/reliable-webhook-delivery.git
@@ -41,7 +41,7 @@ cd reliable-webhook-delivery
 docker compose --profile monitoring up --build -d --wait
 ```
 
-Open [Webhook Delivery Operations](http://localhost:3000/d/webhook-delivery) in Grafana.
+Once Compose finishes starting the containers, open the [local Grafana dashboard](http://localhost:3000/d/webhook-delivery) on the same computer. If the browser reports that localhost refused to connect, run `docker compose --profile monitoring ps` from the repo folder and confirm that Grafana is running and port 3000 is published.
 Sign in as `admin` with the local demo password `webhook-demo-grafana`, or set
 `GRAFANA_ADMIN_PASSWORD` before the first Grafana start to choose a different
 password. The profile provisions the dashboard and data source and scrapes the
